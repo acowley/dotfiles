@@ -5177,6 +5177,13 @@ KEEP-PERCENT is how much to keep (default 50)."
   ;; Mermaid previews are rendered by mermaidx (installed via home-manager).
   (setq md-render-mermaid-command
         (expand-file-name "~/.local/bin/mmdc-mermaidx")))
+;;; org-social
+(use-package org-social
+  :commands (org-social-timeline)
+  :config
+  (setq org-social-file (password-store-get "org-social")
+        org-social-relay "https://relay.org-social.org/"
+        org-social-my-public-url "https://host.org-social.org/acowley/social.org"))
 ;;; Customize
 (setq custom-file "~/.emacs.d/custom.el")
 (when (file-exists-p custom-file)
