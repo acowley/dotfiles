@@ -4719,8 +4719,12 @@ sorted block."
   (require 'agent-shell-opencode)
   ;; This system installs OpenCode V2 as opencode2.
   (setq agent-shell-opencode-acp-command '("opencode2" "acp"))
-  (setopt agent-shell-opencode-default-model-id "openrouter/openai/gpt-6-luna"
+  (setopt ;; agent-shell-opencode-default-model-id "openrouter/openai/gpt-6-luna"
+          agent-shell-opencode-default-model-id "openrouter/anthropic/claude-haiku-5.5"
           agent-shell-show-cost-indicator t)
+  (setq agent-shell-opencode-default-config-options
+        '(("model" . "openrouter/anthropic/claude-haiku-5.5")
+          ("effort" . "high")))
   (add-hook 'agent-shell-mode-hook
             (lambda ()
               ;; agent-shell already triggers `completion-at-point' itself
