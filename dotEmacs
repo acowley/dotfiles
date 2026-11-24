@@ -5075,7 +5075,18 @@ KEEP-PERCENT is how much to keep (default 50)."
                   (cons `(god-local-mode . ,map)
                         (assq-delete-all 'god-local-mode
                                          minor-mode-overriding-map-alist)))))
-(add-hook 'ghostel-mode-hook #'my/ghostel-god-intercept)
+  (add-hook 'ghostel-mode-hook #'my/ghostel-god-intercept)
+
+  (defun my/ghostel-copy-joined (beg end)
+    "Copy region with line breaks and their indentation removed.
+  For commands Claude Code wrapped onto several lines."
+    (interactive "r")
+    (let ((text (filter-buffer-substring beg end)))
+      (kill-new (replace-regexp-in-string "[ \t]*\n[ \t]*" "" text))
+      (deactivate-mark)
+      (message "Copied %d chars, joined" (length (current-kill 0)))))
+  (define-key ghostel-readonly-mode-map
+              (kbd "C-c j") #'my/ghostel-copy-joined)
   )
 ;;; fussy
 (use-package fussy
