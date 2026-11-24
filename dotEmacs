@@ -1612,6 +1612,7 @@ project's type."
   (setq org-src-fontify-natively 't
         org-use-speed-commands 't
         org-html-doctype "html5"
+        org-html-htmlize-output-type 'css
         org-directory "~/org"
         org-default-notes-file "~/org/home.org"
         org-agenda-dim-blocked-tasks 'invisible
@@ -1907,7 +1908,7 @@ project's type."
   ;; This is slow to load
   (use-package ox-tufte
     :defer t
-    :commands (org-html-publish-to-tufte-html))
+    :commands (org-tufte-publish-to-html))
 
   ;; This is also slow to load
   (use-package ox-gfm
@@ -2334,9 +2335,9 @@ of code to whatever theme I'm using's background"
   (defun org-custom-link-blog-follow (path)
     (org-open-file-with-emacs path))
 
-  (defun org-custom-link-blog-export (path desc format)
+  (defun org-custom-link-blog-export (path desc format &optional _info)
     (cond
-     ((eq format 'html)
+     ((memq format '(html tufte-html))
       (format "<a href=\"https://www.arcadianvisions.com/%s.html\">%s</a>"
               (file-name-sans-extension path)
               desc))))
@@ -2401,14 +2402,42 @@ prompting for the article's title."
 
   (setq org-rss-use-entry-url-as-guid nil)
   (defvar my/blog-directory
-    (let ((d1 "~/Documents/Projects/Blog")
+    (let ((d1 "~/Projects/websites/blog")
           (d2 "~/Projects/Blog"))
       (if (file-exists-p d1) d1 d2))
     "Local directory for blog files")
 
   (defun my/blog-copy-index-to-rss (_)
-    (shell-command (format "(cd %s/blog && cp index.xml rss.xml && nix-shell -p gnused --run \"sed 's/index.xml/rss.xml/' -i ./rss.xml\")" my/blog-directory))
-    (shell-command (format "cd %s/blog/blog && cp ../rss.xml ." my/blog-directory)))
+    (shell-command (format "(cd %s/blog && cp index.xml rss.xml && nix-shell -p gnused --run \"sed 's/index.xml/rss.xml/' -i ./rss.xml\")" my/blog-directory)))
+  (defun my/blog-write-legacy-pages (_)
+    "Copy the pages listed in legacy.txt into blog/blog/, so they are
+served at their old /blog/ URLs. Relative links are rewritten to
+root-absolute paths that resolve as they do on the new site."
+    (let* ((out (concat my/blog-directory "/blog/"))
+           (legacy (concat out "blog/"))
+           (pages (split-string
+                   (with-temp-buffer
+                     (insert-file-contents (concat my/blog-directory "/legacy.txt"))
+                     (buffer-string))
+                   "\n" t)))
+      (dolist (rel pages)
+        (let ((dst (concat legacy rel))
+              (base (file-name-directory (concat "/" rel))))
+          (make-directory (file-name-directory dst) t)
+          (with-temp-buffer
+            (insert-file-contents (concat out rel))
+            (when (string-suffix-p ".html" rel)
+              (goto-char (point-min))
+              (while (re-search-forward "\\(href\\|src\\)=\"\\([^\"<> ]*\\)\"" nil t)
+                (let ((url (match-string 2)))
+                  (unless (or (string-empty-p url)
+                              (string-match-p "\\`[/#]" url)
+                              (string-match-p ":" url))
+                    (replace-match (format "%s=\"%s\"" (match-string 1)
+                                           (expand-file-name url base))
+                                   t t)))))
+            (write-region nil nil dst))))))
+
   (defun my/blog-sync-assets (_)
     (shell-command (format "rsync -a %s/blog/assets/basedir/ %s/blog" my/blog-directory my/blog-directory)))
   (setq org-publish-project-alist
@@ -2433,13 +2462,14 @@ prompting for the article's title."
            :with-toc nil
            :section-numbers nil
            :html-head-include-default-style nil
-           :html-head "<link rel=\"stylesheet\" type=\"text/css\" href=\"../core-style.css\" />"
+           :html-head "<link rel=\"stylesheet\" type=\"text/css\" href=\"/core-style.css\" /><link rel=\"stylesheet\" type=\"text/css\" href=\"/code.css\" />"
            :html-postamble "")
           ("blog-tufte"
            :base-directory ,(concat my/blog-directory "/articles")
            :publishing-directory ,(concat my/blog-directory "/blog/")
-           :publishing-function org-html-publish-to-tufte-html
+           :publishing-function org-tufte-publish-to-html
            :org-tufte-include-footnotes-at-bottom nil
+           :html-head "<link rel=\"stylesheet\" type=\"text/css\" href=\"/code.css\" />"
            :recursive t
            :exclude ,(rx line-start "201" (not (any ?9)) "/" (* not-newline))
            :htmlized-source t
@@ -2477,7 +2507,7 @@ prompting for the article's title."
            :recursive t
            :publishing-directory ,(concat my/blog-directory "/blog/assets")
            :publishing-function org-publish-attachment
-           :completion-function my/blog-sync-assets)
+           :completion-function (my/blog-sync-assets my/blog-write-legacy-pages))
           ("blog" :components ("blog-content" "blog-rss" "blog-assets"))))
 
   ;;; org-noter
