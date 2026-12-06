@@ -543,6 +543,10 @@ Haskell programs as it may be applied to all numbers in region."
 ;; `claude-code-ide')
 (setq highlight-nonselected-windows t)
 
+;; Sentence count reported by `count-words` expects two spaces after a
+;; period unless this is set.
+(setq sentence-end-double-space nil)
+
 ;; Disable key binding that sets the system wallpaper on the W key. I
 ;; hit this accidentally too often.
 (with-eval-after-load 'image-mode
