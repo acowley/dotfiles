@@ -5086,7 +5086,7 @@ KEEP-PERCENT is how much to keep (default 50)."
   For commands Claude Code wrapped onto several lines."
     (interactive "r")
     (let ((text (filter-buffer-substring beg end)))
-      (kill-new (replace-regexp-in-string "[ \t]*\n[ \t]*" "" text))
+      (kill-new (replace-regexp-in-string "[ \t]*\n[ \t]*" " " text))
       (deactivate-mark)
       (message "Copied %d chars, joined" (length (current-kill 0)))))
   (define-key ghostel-readonly-mode-map
