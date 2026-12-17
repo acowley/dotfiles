@@ -38,12 +38,11 @@
     # emacs-lsp-booster.url = "github:acowley/emacs-lsp-booster-nix";
     # emacs-lsp-booster.inputs.nixpkgs.follows = "nixpkgs";
     nix-gl-host.url = "github:numtide/nix-gl-host";
-    claude-code.url = "github:sadjow/claude-code-nix";
     llm-agents.url = "github:numtide/llm-agents.nix";
   };
 
   outputs = { self, nixpkgs, unstable, flake-utils, homeManager, emacs-overlay, my-emacs, my-latex,
-              nix-gl-host, claude-code, llm-agents }:
+              nix-gl-host, llm-agents }:
     let mkHome = { extraImports,
                    system ? "x86_64-linux",
                    homeDirectory ? "/home/acowley"
@@ -60,9 +59,8 @@
                   my-emacs.overlay
                   (final: prev: import my-latex final prev)
                   nix-gl-host.overlays.default
-                  claude-code.overlays.default
                   (final: prev: {
-                    inherit (llm-agents.packages.${prev.stdenv.hostPlatform.system}) omp opencode2;
+                    inherit (llm-agents.packages.${prev.stdenv.hostPlatform.system}) omp opencode2 claude-code claude-agent-acp;
                   })
                 ];
             };
