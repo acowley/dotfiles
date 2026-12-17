@@ -4715,12 +4715,15 @@ sorted block."
 
 ;;; agent-shell
 (use-package agent-shell
-  :commands (agent-shell-omp-start agent-shell-opencode-start-agent)
+  :commands (agent-shell-omp-start agent-shell-opencode-start-agent
+             agent-shell-anthropic-start-claude-code)
   :bind (("C-c O" . agent-shell-omp-start)
-         ("C-c o" . agent-shell-opencode-start-agent))
+         ("C-c o" . agent-shell-opencode-start-agent)
+         ("C-c C" . agent-shell-anthropic-start-claude-code))
   :config
   (require 'agent-shell-omp)
   (require 'agent-shell-opencode)
+  (require 'agent-shell-anthropic)
   ;; This system installs OpenCode V2 as opencode2.
   (setq agent-shell-opencode-acp-command '("opencode2" "acp"))
   (setopt ;; agent-shell-opencode-default-model-id "openrouter/openai/gpt-6-luna"
