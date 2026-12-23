@@ -64,6 +64,7 @@ in
     tmux
     byobu
     claude-code
+    claude-agent-acp
     # omp
     btop
     firefox-delayed

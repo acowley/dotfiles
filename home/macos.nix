@@ -13,7 +13,7 @@
     };
   };
   home.packages = with pkgs; [
-    ffmpeg-full
+    ffmpeg
     # hunspell
     # hunspellDicts.en_US-large
     (hunspell.withDicts (ds: [ds.en_US-large]))
@@ -30,6 +30,7 @@
     duckdb
     # unstable.goose-cli
     claude-code
+    claude-agent-acp
     omp
     opencode2
     pass-git-helper

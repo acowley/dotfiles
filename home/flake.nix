@@ -78,7 +78,7 @@
                   (final: prev: import my-latex final prev)
                 ];
               };
-              inherit nixpkgs;
+              inherit nixpkgs nix-gl-host;
             };
             # configuration = { pkgs, lib, ... }: {
             #   imports = [ ./common.nix ] ++ extraImports;
