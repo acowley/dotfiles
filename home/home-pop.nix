@@ -16,18 +16,19 @@ let
     setsid -f sh -c "sleep 300 && rm -f '$persistent'" >/dev/null 2>&1
   '';
 
-  puppeteerConfig = pkgs.writeText "mmdc-puppeteer-config.json" (builtins.toJSON {
-    args = [ "--no-sandbox" "--disable-setuid-sandbox" ];
-  });
-
-  mmdc-wrapped = pkgs.symlinkJoin {
-    name = "mermaid-cli-wrapped";
-    paths = [ pkgs.mermaid-cli ];
-    buildInputs = [ pkgs.makeWrapper ];
-    postBuild = ''
-      wrapProgram $out/bin/mmdc \
-        --add-flags "-p ${puppeteerConfig}"
-    '';
+  # Valheim mods from Thunderstore. Server Devcommands should match the
+  # copy on the beelink server (nixos-config/beelink-valheim.nix).
+  bepinexValheim = pkgs.fetchzip {
+    url = "https://thunderstore.io/package/download/denikson/BepInExPack_Valheim/5.4.2360/";
+    extension = "zip";
+    stripRoot = false;
+    hash = "sha256-FIKKqR0OtjTbmGqgjOTVt3lvaUawErouAYXwFg8NTGs=";
+  };
+  serverDevcommands = pkgs.fetchzip {
+    url = "https://thunderstore.io/package/download/JereKuusela/Server_devcommands/1.120.0/";
+    extension = "zip";
+    stripRoot = false;
+    hash = "sha256-RSXHGvU00ktaILYOTyRL2e3Jy4X6W9ySvA5ptpugPjs=";
   };
 in
 {
@@ -58,18 +59,19 @@ in
     # davinci-resolve
     # (sunshine.override { cudaSupport = true; })
     # cloudcompare
-    ollama-cuda
+    # ollama-cuda
     uv
     # unstable.goose-cli
     tmux
     byobu
     claude-code
     claude-agent-acp
+    opencode2
     # omp
     btop
     firefox-delayed
     gh
-    mmdc-wrapped
+    mmdr
     devenv
     pass-git-helper
     omp
@@ -126,4 +128,23 @@ in
       os.execv(exe, [exe, *args])
     '';
   };
+
+  # BepInEx must live in the Steam game directory, which Steam owns, so
+  # copy it in rather than symlinking. Steam leaves unknown files alone on
+  # update and verify. The game only loads it when the Steam launch options
+  # are set to: ./start_game_bepinex.sh %command%
+  home.activation.valheimMods = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    game="${config.home.homeDirectory}/.local/share/Steam/steamapps/common/Valheim"
+    if [ -d "$game" ]; then
+      # Store files are read-only, so replace rather than overwrite them.
+      run cp -r --no-preserve=mode,ownership --remove-destination \
+        ${bepinexValheim}/BepInExPack_Valheim/. "$game/"
+      # BepInEx writes its config, cache, and logs under BepInEx/.
+      run chmod -R u+w "$game/BepInEx" "$game/doorstop_libs"
+      # The zip carries no exec bits.
+      run chmod +x "$game/start_game_bepinex.sh"
+      run install -Dm644 ${serverDevcommands}/ServerDevcommands.dll \
+        "$game/BepInEx/plugins/ServerDevcommands.dll"
+    fi
+  '';
 }

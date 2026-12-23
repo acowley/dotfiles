@@ -1,0 +1,135 @@
+diff --git a/src/cli.rs b/src/cli.rs
+index b09e605..4e7c5b5 100644
+--- a/src/cli.rs
++++ b/src/cli.rs
+@@ -27,9 +27,17 @@ pub struct Args {
+     #[arg(short = 'o', long = "output")]
+     pub output: Option<PathBuf>,
+ 
+-    /// Output format
+-    #[arg(short = 'e', long = "outputFormat", value_enum, default_value = "svg")]
+-    pub output_format: OutputFormat,
++    /// Output format. Defaults to the output file's extension, else svg.
++    #[arg(short = 'e', long = "outputFormat", value_enum)]
++    pub output_format: Option<OutputFormat>,
++
++    /// Background color, e.g. transparent or '#F0F0F0'. Overrides the theme.
++    #[arg(short = 'b', long = "backgroundColor")]
++    pub background_color: Option<String>,
++
++    /// PNG scale factor
++    #[arg(short = 's', long = "scale")]
++    pub scale: Option<f32>,
+ 
+     /// Config JSON file (Mermaid-like themeVariables)
+     #[arg(short = 'c', long = "configFile")]
+@@ -179,6 +187,16 @@ const DEFAULT_HEIGHT: f32 = 800.0;
+ pub fn run() -> Result<()> {
+     let args = Args::parse();
+     let mut base_config = load_config_with_theme(args.config.as_deref(), args.theme.as_deref())?;
++    let output_format = args
++        .output_format
++        .unwrap_or_else(|| infer_output_format(args.output.as_deref()));
++    if let Some(background) = &args.background_color {
++        base_config.theme.background = background.clone();
++        base_config.render.background = background.clone();
++    }
++    if let Some(scale) = args.scale {
++        base_config.render.scale = scale;
++    }
+     // Explicit output dimensions are only forced when the user passed
+     // --width/--height; otherwise the diagram keeps its natural size (#83).
+     let explicit_dimensions = match (args.width, args.height) {
+@@ -262,7 +280,7 @@ pub fn run() -> Result<()> {
+         }
+ 
+         let t_render_start = web_time::Instant::now();
+-        let render_us = match args.output_format {
++        let render_us = match output_format {
+             OutputFormat::Svg => {
+                 let svg = render_svg_with_dimensions(
+                     &layout,
+@@ -339,7 +357,7 @@ pub fn run() -> Result<()> {
+     }
+ 
+     let outputs =
+-        resolve_multi_outputs(args.output.as_deref(), args.output_format, diagrams.len())?;
++        resolve_multi_outputs(args.output.as_deref(), output_format, diagrams.len())?;
+     let mut multi_ledgers = Vec::new();
+     for (idx, diagram) in diagrams.iter().enumerate() {
+         let parsed = parse_mermaid(diagram)?;
+@@ -363,7 +381,7 @@ pub fn run() -> Result<()> {
+         {
+             write_layout_dump(path, &layout, &parsed.graph)?;
+         }
+-        match args.output_format {
++        match output_format {
+             OutputFormat::Svg => {
+                 let svg = render_svg_with_dimensions(
+                     &layout,
+@@ -521,6 +539,13 @@ fn is_fence_end(line: &str, fence: &str) -> bool {
+     line[fence.len()..].trim().is_empty()
+ }
+ 
++fn infer_output_format(output: Option<&Path>) -> OutputFormat {
++    match output.and_then(|p| p.extension()).and_then(|e| e.to_str()) {
++        Some(ext) if ext.eq_ignore_ascii_case("png") => OutputFormat::Png,
++        _ => OutputFormat::Svg,
++    }
++}
++
+ fn resolve_multi_outputs(
+     output: Option<&Path>,
+     format: OutputFormat,
+diff --git a/src/config.rs b/src/config.rs
+index d1b3d5a..03759a3 100644
+--- a/src/config.rs
++++ b/src/config.rs
+@@ -947,6 +947,8 @@ pub struct RenderConfig {
+     pub width: f32,
+     pub height: f32,
+     pub background: String,
++    /// Multiplier applied when rasterizing to PNG.
++    pub scale: f32,
+ }
+ 
+ impl Default for RenderConfig {
+@@ -955,6 +957,7 @@ impl Default for RenderConfig {
+             width: 1200.0,
+             height: 800.0,
+             background: "#FFFFFF".to_string(),
++            scale: 1.0,
+         }
+     }
+ }
+diff --git a/src/render.rs b/src/render.rs
+index f0e1d0f..f916855 100644
+--- a/src/render.rs
++++ b/src/render.rs
+@@ -5829,7 +5829,16 @@ pub fn write_output_png(
+     opt.fontdb_mut().load_system_fonts();
+ 
+     let tree = usvg::Tree::from_str(svg, &opt)?;
+-    let size = tree.size().to_int_size();
++    let scale = if render_cfg.scale.is_finite() && render_cfg.scale > 0.0 {
++        render_cfg.scale
++    } else {
++        1.0
++    };
++    let size = tree
++        .size()
++        .to_int_size()
++        .scale_by(scale)
++        .ok_or_else(|| anyhow::anyhow!("Invalid PNG scale {scale}"))?;
+     let mut pixmap = resvg::tiny_skia::Pixmap::new(size.width(), size.height())
+         .ok_or_else(|| anyhow::anyhow!("Failed to allocate pixmap"))?;
+     if let Some(color) = parse_hex_color(&theme.background) {
+@@ -5839,7 +5848,7 @@ pub fn write_output_png(
+     let mut pixmap_mut = pixmap.as_mut();
+     resvg::render(
+         &tree,
+-        resvg::tiny_skia::Transform::default(),
++        resvg::tiny_skia::Transform::from_scale(scale, scale),
+         &mut pixmap_mut,
+     );
+     pixmap.save_png(output)?;
