@@ -1247,7 +1247,7 @@ minibuffer, even without explicitly focusing it."
   (setq completion-styles '(orderless partial-completion basic)
         completion-category-defaults nil
         completion-category-overrides '((file (styles partial-completion)))
-        orderless-component-separator #'orderless-escapable-split-on-space
+        orderless-component-separator #'orderless-escapable-split
 
         ;; Configure the first word as flex filtered
         ;; orderless-style-dispatchers (list #'my/orderless-dispatch-flex-first)
@@ -4727,7 +4727,8 @@ sorted block."
   ;; This system installs OpenCode V2 as opencode2.
   (setq agent-shell-opencode-acp-command '("opencode2" "acp"))
   (setopt ;; agent-shell-opencode-default-model-id "openrouter/openai/gpt-6-luna"
-          agent-shell-opencode-default-model-id "openrouter/anthropic/claude-haiku-5.5"
+          ;; agent-shell-opencode-default-model-id "openrouter/anthropic/claude-haiku-5.5"
+          agent-shell-opencode-default-model-id "openrouter/deepseek/deepseek-v4.1-flash-1214"
           agent-shell-show-cost-indicator t)
   (setq agent-shell-opencode-default-config-options
         '(("model" . "openrouter/anthropic/claude-haiku-5.5")
@@ -4767,7 +4768,7 @@ sorted block."
 (use-package agent-shell-math-renderer
   :after agent-shell
   :config
-  (setq agent-shell-math-renderer-enabled t))
+  (add-hook 'agent-shell-mode-hook #'agent-shell-math-renderer-mode))
 ;;; org-present
 (use-package org-present
   :commands
