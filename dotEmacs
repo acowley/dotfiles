@@ -2043,9 +2043,14 @@ evaluation may begin anew."
     :defer t
     :commands (org-babel-execute:sqlite org-babel-expand-body:sqlite))
 
+  ;; Load this with org rather than on first use: it defines the default
+  ;; header arguments that put the image link in the results, and those
+  ;; are read before the block is executed.
   (use-package ob-mermaid
-    :defer t
-    :commands (org-babel-execute:mermaid))
+    :after org
+    :demand t
+    :config
+    (setq ob-mermaid-cli-path (executable-find "mmdr")))
 
   (use-package ob-duckdb
     :defer t
