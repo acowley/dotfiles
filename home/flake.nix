@@ -140,7 +140,6 @@
           extraImports = [ (import ./macos.nix {
             unstable = import unstable { inherit system; };
           })];
-          #system = "x86_64-darwin";
           system = "aarch64-darwin";
           homeDirectory = "/Users/acowley";
         };
